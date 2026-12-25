@@ -18,4 +18,19 @@ foreach (['', 'http://example.test/image.png', '../escape.png', '/absolute.png']
     try { NativeImage::make($source); throw new RuntimeException('Invalid source accepted.'); }
     catch (InvalidArgumentException) { $assert(true, 'Expected source rejection.'); }
 }
+$base = ['source' => 'https://cdn.example.test/poster.webp', 'contentMode' => 1, 'cachePolicy' => 1, 'crossfadeMillis' => 120];
+$assert(
+    NativeImage::make('https://cdn.example.test/poster.webp')->toElement() == CustomView::make('image.cached', $base),
+    'Without placeholder() the view must not receive a placeholder property.',
+);
+foreach (['images/poster-blur.png', 'https://cdn.example.test/poster-blur.webp'] as $placeholder) {
+    $assert(
+        NativeImage::make('https://cdn.example.test/poster.webp')->placeholder($placeholder)->toElement() == CustomView::make('image.cached', $base + ['placeholder' => $placeholder]),
+        "placeholder() must reach the native view as the placeholder property ({$placeholder}).",
+    );
+}
+foreach (['', 'http://example.test/blur.png', '../blur.png', '/blur.png', 'images/./blur.png'] as $placeholder) {
+    try { NativeImage::make('https://cdn.example.test/poster.webp')->placeholder($placeholder); throw new RuntimeException('Invalid placeholder accepted.'); }
+    catch (InvalidArgumentException) { $assert(true, 'Expected placeholder rejection.'); }
+}
 echo "PASS cached native image contract\n{$tests} assertions, 0 failures\n";

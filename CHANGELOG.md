@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- `placeholder()` now shows on Android and iOS. Before, both platforms ignored
+  the property. The placeholder loads beside the image through Coil or
+  SDWebImage, shows until the image loads and stays when the image fails.
+- Android: a source outside the app's files directory (possible through
+  `CustomView::make('image.cached', ...)`) reports `Failed` with
+  `Invalid image source`, as iOS does, instead of crashing the app on the UI
+  thread.
+- iOS: a sandbox path that reaches outside Application Support through a
+  symbolic link is refused, as on Android.
+
 ## 0.1.4 - 2026-08-24
 
 - Pin SDWebImage to the exact reviewed `5.21.7` release so PAM Native's

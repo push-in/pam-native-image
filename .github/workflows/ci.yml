@@ -24,3 +24,41 @@ jobs:
       - run: composer update --prefer-dist --no-interaction --no-progress
       - run: composer verify
       - run: jq empty pam-native.plugin.json pam-native.idl.json
+
+  android:
+    name: Android plugin harness (assemble, unit tests, lint)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.5'
+          tools: composer:v2
+          coverage: none
+      # The harness compiles against the plugin API of the pushinbr/pam-native
+      # release Composer picks (its dist ships android/ and the CLI).
+      - name: Resolve the PAM Native core and write the harness
+        run: |
+          set -euo pipefail
+          composer update --prefer-dist --no-interaction --no-progress
+          echo "Building against pushinbr/pam-native $(jq -r '.packages[] | select(.name == "pushinbr/pam-native") | .version' composer.lock)" | tee -a "$GITHUB_STEP_SUMMARY"
+          php vendor/bin/pam-native plugin:harness .
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+      - name: Install the Android platform
+        run: sdkmanager "platforms;android-36"
+      - name: harnessAssemble, harnessTest and harnessLint
+        run: vendor/pushinbr/pam-native/android/gradlew -p .pam-native/harness/android --no-daemon --console=plain harnessAssemble harnessTest harnessLint
+      - name: Keep the test and lint reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-reports
+          path: .pam-native/harness/android/**/build/reports/
+          if-no-files-found: ignore

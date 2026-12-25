@@ -41,10 +41,13 @@ use Pam\Native\Image\NativeImage;
 return NativeImage::make('https://cdn.example.com/poster.webp')
     ->contentMode(ImageContentMode::Cover)
     ->cachePolicy(ImageCachePolicy::MemoryAndDisk)
+    ->placeholder('images/poster-blur.webp')
     ->crossfade(120);
 ```
 
 The decoder, resizing, cancellation, memory and disk caching, and recycled-view safety stay native. Content modes: `Contain`, `Cover`, `Fill`, `Center`. Cache policies: `MemoryAndDisk`, `Memory`, `Disk`, `Disabled`. `onEvent()` reports `ImageEventKind::Loaded` or `Failed`.
+
+`placeholder()` takes a source with the same rules (an HTTPS URL or a sandbox-relative path; a small local file shows soonest). The placeholder loads beside the image through the same native pipeline and caches, decoded off the UI thread. It shows until the image loads, the image crossfades over it, and it stays when the image fails. A source outside the sandbox reports `Failed` with the message `Invalid image source` on both platforms; a placeholder outside the sandbox is ignored.
 
 <a id="platform-support"></a>
 ## <picture><img src=".github/assets/icons/grid.svg" width="22" height="22" alt=""></picture> Platform support
